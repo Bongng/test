@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>AR/VR Stadtplaner</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+</head>
+<body>
+
+  <a-scene webxr="optionalFeatures: hit-test, local-floor;" ar-hit-test="target: #stadt;" renderer="colorManagement: true;">
+
+    <a-assets>
+      <a-asset-item id="house1" src="house1.glb"></a-asset-item>
+      <a-asset-item id="house2" src="house2.glb"></a-asset-item>
+      <a-asset-item id="house3" src="house3.glb"></a-asset-item>
+
+      <a-asset-item id="skyscraper1" src="skyscraper1.glb"></a-asset-item>
+      <a-asset-item id="skyscraper2" src="skyscraper2.glb"></a-asset-item>
+      <a-asset-item id="skyscraper3" src="skyscraper3.glb"></a-asset-item>
+
+      <a-asset-item id="tree1" src="tree1.glb"></a-asset-item>
+      <a-asset-item id="tree2" src="tree2.glb"></a-asset-item>
+      <a-asset-item id="tree3" src="tree3.glb"></a-asset-item>
+
+      <a-asset-item id="road1" src="road1.glb"></a-asset-item>
+      <a-asset-item id="road2" src="road2.glb"></a-asset-item>
+      <a-asset-item id="road3" src="road3.glb"></a-asset-item>
+    </a-assets>
+
+    <a-light id="grundlicht" type="ambient" color="white" intensity="0.65"></a-light>
+    <a-light id="sonnenlicht" type="directional" position="3 5 2" color="white" intensity="0.85"></a-light>
+
+    <a-sky id="himmel" color="skyblue" hide-on-enter-ar></a-sky>
+    <a-plane id="boden" position="0 0 0" rotation="-90 0 0" width="25" height="25" color="mediumseagreen" hide-on-enter-ar></a-plane>
+
+    <a-entity id="stadt" position="0 0 0"></a-entity>
+
+    <a-entity id="menue" position="-0.85 1.35 -1.25" rotation="0 25 0">
+      <a-plane width="0.95" height="1.55" color="darkslategray" opacity="0.9"></a-plane>
+      
+      <a-text value="STADTPLANER 3D" position="0 0.68 0.01" align="center" width="1.6" color="gold"></a-text>
+      <a-text id="statistik" value="Gebaeude: 0 | Einwohner: 0" position="0 0.59 0.01" align="center" width="1.2" color="white"></a-text>
+
+      <a-text value="BAUEN:" position="-0.42 0.48 0.01" align="left" width="1.1" color="lightgray"></a-text>
+      
+      <a-plane class="klickbar" onclick="baueObjekt('haus')" position="-0.22 0.38 0.01" width="0.40" height="0.11" color="steelblue">
+        <a-text value="+ Wohnhaus" align="center" width="1.2" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="baueObjekt('hochhaus')" position="0.22 0.38 0.01" width="0.40" height="0.11" color="steelblue">
+        <a-text value="+ Hochhaus" align="center" width="1.2" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="baueObjekt('baum')" position="-0.22 0.25 0.01" width="0.40" height="0.11" color="seagreen">
+        <a-text value="+ Baum" align="center" width="1.2" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="baueObjekt('strasse')" position="0.22 0.25 0.01" width="0.40" height="0.11" color="slategray">
+        <a-text value="+ Strasse" align="center" width="1.2" color="white"></a-text>
+      </a-plane>
+
+      <a-text id="auswahl-text" value="Auswahl: Keine" position="-0.42 0.12 0.01" align="left" width="1.1" color="yellow"></a-text>
+
+      <!-- Bewegen (Steuerkreuz) -->
+      <a-plane class="klickbar" onclick="bewegen(0, -0.5)" position="0 0.02 0.01" width="0.26" height="0.10" color="teal">
+        <a-text value="Vor" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="bewegen(-0.5, 0)" position="-0.29 -0.10 0.01" width="0.26" height="0.10" color="teal">
+        <a-text value="Links" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="bewegen(0.5, 0)" position="0.29 -0.10 0.01" width="0.26" height="0.10" color="teal">
+        <a-text value="Rechts" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="bewegen(0, 0.5)" position="0 -0.22 0.01" width="0.26" height="0.10" color="teal">
+        <a-text value="Zurueck" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+
+      <!-- Transformieren & Loeschen -->
+      <a-plane class="klickbar" onclick="drehen()" position="-0.29 -0.36 0.01" width="0.26" height="0.11" color="dimgray">
+        <a-text value="Drehen" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="skalieren(1.2)" position="0 -0.36 0.01" width="0.26" height="0.11" color="dimgray">
+        <a-text value="Groesser +" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="skalieren(0.8)" position="0.29 -0.36 0.01" width="0.26" height="0.11" color="dimgray">
+        <a-text value="Kleiner -" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+      <a-plane class="klickbar" onclick="loeschen()" position="0 -0.49 0.01" width="0.84" height="0.11" color="crimson">
+        <a-text value="Ausgewaehltes Objekt loeschen" align="center" width="1.1" color="white"></a-text>
+      </a-plane>
+
+      <a-plane id="tageszeit-btn" class="klickbar" onclick="wechselTageszeit()" position="0 -0.65 0.01" width="0.84" height="0.12" color="orange">
+        <a-text id="tageszeit-text" value="Modus: TAG (Wechseln)" align="center" width="1.2" color="black"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <a-entity id="spieler">
+      <a-camera position="0 1.6 0">
+        <a-cursor raycaster="objects: .klickbar"></a-cursor>
+      </a-camera>
+      <a-entity laser-controls="hand: left" raycaster="objects: .klickbar"></a-entity>
+      <a-entity laser-controls="hand: right" raycaster="objects: .klickbar"></a-entity>
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+    var stadt = document.getElementById('stadt');
+    var statistik = document.getElementById('statistik');
+    var auswahlText = document.getElementById('auswahl-text');
+
+    var ausgewaehlt = null;
+    var gebaeudeAnzahl = 0;
+    var einwohner = 0;
+    var istNacht = false;
+
+    function baueObjekt(typ) {
+      var objekt = document.createElement('a-entity');
+      objekt.classList.add('klickbar');
+
+      // x --> rechts, y --> oben, z --> hinten
+      objekt.setAttribute('position', '2 0 -5');
+      objekt.dataset.typ = typ;
+
+      var nummer = Math.floor(Math.random() * 3) + 1;
+
+      if (typ === 'haus') {
+        objekt.setAttribute('gltf-model', '#house' + nummer);
+        objekt.setAttribute('scale', '0.15 0.15 0.15');
+        gebaeudeAnzahl++;
+        einwohner += 4;
+      } else if (typ === 'hochhaus') {
+        objekt.setAttribute('gltf-model', '#skyscraper' + nummer);
+        objekt.setAttribute('scale', '0.15 0.15 0.15');
+        gebaeudeAnzahl++;
+        einwohner += 25;
+      } else if (typ === 'baum') {
+        objekt.setAttribute('gltf-model', '#tree' + nummer);
+        objekt.setAttribute('scale', '0.15 0.15 0.15');
+      } else if (typ === 'strasse') {
+        objekt.setAttribute('gltf-model', '#road' + nummer);
+        objekt.setAttribute('scale', '0.15 0.15 0.15');
+      }
+
+      objekt.addEventListener('click', function (e) {
+        e.stopPropagation();
+        objektAuswaehlen(objekt);
+      });
+
+      stadt.appendChild(objekt);
+      objektAuswaehlen(objekt);
+      aktualisiereAnzeige();
+    }
+
+    function objektAuswaehlen(objekt) {
+      if (ausgewaehlt) {
+        var alterRing = ausgewaehlt.querySelector('.markierung');
+        if (alterRing) alterRing.remove();
+      }
+      ausgewaehlt = objekt;
+
+      var ring = document.createElement('a-ring');
+      ring.classList.add('markierung');
+      ring.setAttribute('rotation', '-90 0 0');
+      ring.setAttribute('position', '0 0.05 0');
+      ring.setAttribute('radius-inner', '0.8');
+      ring.setAttribute('radius-outer', '1.0');
+      ring.setAttribute('color', 'yellow');
+      ausgewaehlt.appendChild(ring);
+
+      auswahlText.setAttribute('value', 'Auswahl: ' + objekt.dataset.typ.toUpperCase());
+    }
+
+    function bewegen(dx, dz) {
+      if (!ausgewaehlt) return;
+      var pos = ausgewaehlt.getAttribute('position');
+      ausgewaehlt.setAttribute('position', (pos.x + dx) + ' ' + pos.y + ' ' + (pos.z + dz));
+    }
+
+    function drehen() {
+      if (!ausgewaehlt) return;
+      var rot = ausgewaehlt.getAttribute('rotation');
+      ausgewaehlt.setAttribute('rotation', rot.x + ' ' + (rot.y + 45) + ' ' + rot.z);
+    }
+
+    function skalieren(faktor) {
+      if (!ausgewaehlt) return;
+      var scale = ausgewaehlt.getAttribute('scale');
+      var neu = Math.min(Math.max(scale.x * faktor, 0.03), 0.8);
+      ausgewaehlt.setAttribute('scale', neu + ' ' + neu + ' ' + neu);
+    }
+
+    function loeschen() {
+      if (!ausgewaehlt) return;
+      var typ = ausgewaehlt.dataset.typ;
+      if (typ === 'haus') {
+        gebaeudeAnzahl--;
+        einwohner -= 4;
+      }
+      if (typ === 'hochhaus') {
+        gebaeudeAnzahl--;
+        einwohner -= 25;
+      }
+
+      ausgewaehlt.remove();
+      ausgewaehlt = null;
+      auswahlText.setAttribute('value', 'Auswahl: Keine');
+      aktualisiereAnzeige();
+    }
+
+    function wechselTageszeit() {
+      istNacht = !istNacht;
+      var himmel = document.getElementById('himmel');
+      var grundlicht = document.getElementById('grundlicht');
+      var sonnenlicht = document.getElementById('sonnenlicht');
+      var btnText = document.getElementById('tageszeit-text');
+
+      if (istNacht) {
+        himmel.setAttribute('color', 'midnightblue');
+        grundlicht.setAttribute('intensity', '0.2');
+        sonnenlicht.setAttribute('intensity', '0.15');
+        btnText.setAttribute('value', 'Modus: NACHT (Wechseln)');
+      } else {
+        himmel.setAttribute('color', 'skyblue');
+        grundlicht.setAttribute('intensity', '0.65');
+        sonnenlicht.setAttribute('intensity', '0.85');
+        btnText.setAttribute('value', 'Modus: TAG (Wechseln)');
+      }
+    }
+
+    function aktualisiereAnzeige() {
+      statistik.setAttribute('value', 'Gebaeude: ' + gebaeudeAnzahl + ' | Einwohner: ' + einwohner);
+    }
+  </script>
+
+</body>
+</html>
